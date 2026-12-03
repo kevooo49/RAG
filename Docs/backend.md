@@ -31,7 +31,7 @@ Klasa `Settings` wczytuje zmienne z `backend/.env` (`extra="ignore"` — nieznan
 Dwie rzeczy łatwo przeoczyć:
 
 * **`CORS_ORIGINS` nie należy do `Settings`.** `main.py` czyta ją przez `os.getenv`, więc wpis w `backend/.env` zadziała tylko tam, gdzie plik jest przekazywany do środowiska procesu — w Dockerze (`env_file` w Compose). Przy ręcznym `uvicorn main:app` trzeba ją wyeksportować w powłoce. Wartość domyślna: `http://localhost:5173,http://localhost:4173`.
-* **`ALLOWED_MODELS` to `Set[str]`**, więc nadpisanie z `.env` wymaga zapisu JSON, np. `ALLOWED_MODELS=["gpt-4o","gpt-4o-mini"]`.
+* **`ALLOWED_MODELS` to `Set[str]`, domyślnie tylko `{"gpt-4o-mini"}`.** Lista jest sprawdzana po stronie serwera, więc klient API nie może wybrać innego modelu, nawet jeśli wyśle go w żądaniu. Do ewaluacji modeli (`evaluate_models.py`) listę rozszerza się lokalnie wpisem JSON w `.env`, np. `ALLOWED_MODELS=["gpt-4o-mini","gpt-4o","bielik"]`.
 
 Przy starcie (`lifespan` w `main.py`) wykonywane jest `setup_logging()` i `rag_service.initialize()`. Ta druga funkcja otwiera kolekcję Chroma, sprawdza ją (patrz §5.1), tworzy klientów OpenAI i pinguje Elasticsearch. **Jeśli któraś baza jest niedostępna albo kolekcja jest pusta lub zbudowana innym modelem embeddingów, aplikacja nie wystartuje.** W `lifespan` nie ma logiki zamykania.
 
@@ -66,9 +66,9 @@ Błąd walidacji zwraca HTTP **422** z jednym, ogólnym komunikatem po polsku (`
 
 Funkcja `prepare_search_queries(query, history)` zwraca parę *(zapytanie samodzielne do wyświetlenia, zapytanie rozszerzone do wyszukiwania)*:
 
-* **Bez historii** — `_expand_query`: model `EXPANSION_MODEL` (domyślnie `gpt-4o-mini`, `temperature=0`) dopisuje 3–5 oficjalnych słów kluczowych do oryginalnego zapytania. Prompt zawiera słownik skrótów AGH (WF, MS/Miasteczko, kolos, sesja, skróty wydziałów).
+* **Bez historii** — domyślnie zapytanie trafia do wyszukiwania **bez zmian**: rozszerzanie wyłącza flaga `QUERY_EXPANSION = False` (wynik [`eva_search.md`](eva_search.md), §5 i [`eva_production.md`](eva_production.md)). Po włączeniu flagi `_expand_query`: model `EXPANSION_MODEL` (domyślnie `gpt-4o-mini`, `temperature=0`) dopisuje 3–5 oficjalnych słów kluczowych do oryginalnego zapytania. Prompt zawiera słownik skrótów AGH (WF, MS/Miasteczko, kolos, sesja, skróty wydziałów).
 * **Z historią** — prompt reformulacji zwraca dwie linie `PYTANIE:` (pytanie samodzielne) i `SLOWA:` (słowa kluczowe); wynik jest parsowany regexem, a przy braku `PYTANIE:` używane jest oryginalne zapytanie.
-* **Odporność:** każdy błąd modelu (timeout, odpowiedź w złym formacie) kończy się powrotem do oryginalnego zapytania i ostrzeżeniem w logu; wyszukiwanie nigdy nie zależy od powodzenia rozszerzania. Wynik jest czyszczony (`_sanitize`: bez nawiasów kwadratowych i znaków nowej linii) i przycinany do 300 znaków.
+* **Odporność:** każdy błąd modelu (timeout, odpowiedź w złym formacie) kończy się powrotem do oryginalnego zapytania i ostrzeżeniem w logu; wyszukiwanie nigdy nie zależy od powodzenia rozszerzania. Wynik jest czyszczony (`_sanitize`: bez nawiasów kwadratowych i znaków nowej linii) i przycinany do 300 znaków. Gdy przeformułowanie z historią się nie powiedzie, zapytanie zapasowe również podlega fladze `QUERY_EXPANSION`.
 * **Pamięć podręczna:** `_TTLCache` — w pamięci procesu, LRU z TTL **3600 s**; osobno dla rozszerzeń (2048 wpisów) i wektorów zapytań (512 wpisów). Klucz to zapytanie po normalizacji białych znaków i `casefold`; dla historii dochodzi skrót SHA-1 historii. Cache znika po restarcie.
 
 ### 5.3. Wyszukiwanie hybrydowe i RRF
@@ -118,7 +118,8 @@ Strumień zawsze kończy się ramką `data: [DONE]`, również po błędzie. Nag
 
 ### 6.3. Prompt systemowy i kontekst
 
-* Prompt (po polsku) nakazuje odpowiadać **wyłącznie** na podstawie fragmentów w znacznikach `<source>`, bez zgadywania terminów, kwot, godzin i adresów; dopuszcza proste obliczenia na danych ze źródeł; podaje dzisiejszą datę (strefa `Europe/Warsaw`); wymaga odpowiedzi tylko na *najnowsze* pytanie (historia jest tłem); przy częściowej odpowiedzi ma wskazać, czego baza nie precyzuje; całkowita odmowa — tylko gdy fragmenty nie dotyczą pytania; wymaga cytowania `[1]`, `[2][3]` po zdaniach opartych na źródle. Odpowiedź jest w języku pytania (po angielsku na pytanie po angielsku), z nazwami własnymi w oryginale.
+* Prompt (po polsku) nakazuje odpowiadać **wyłącznie** na podstawie fragmentów w znacznikach `<source>`, bez zgadywania terminów, kwot, godzin i adresów; dopuszcza proste obliczenia na danych ze źródeł; podaje dzisiejszą datę (strefa `Europe/Warsaw`); wymaga odpowiedzi tylko na *najnowsze* pytanie (historia jest tłem); przy częściowej odpowiedzi ma wskazać, czego baza nie precyzuje; całkowita odmowa — tylko gdy fragmenty nie dotyczą pytania. Odpowiedź jest w języku pytania (po angielsku na pytanie po angielsku), z nazwami własnymi w oryginale.
+* **Cytowania `[n]` są wyłączone** (reguła 6 w `_get_system_prompt` jest zakomentowana od 21.11.2026, commit `c066964`). Reguła obowiązywała podczas wszystkich ewaluacji ([`eva_models.md`](eva_models.md), [`eva_production.md`](eva_production.md)) i walidacji końcowej ([`validation.md`](validation.md)); cytowania oceniano tylko w ewaluacji modeli i konfiguracji produkcyjnej. `_prepare_history` nadal usuwa znaczniki `[n]` z historii (zabezpieczenie na wypadek ponownego włączenia reguły).
 * Fragmenty są wstrzykiwane jako `<source id="1" title="…" url="…">…</source>`; atrybuty są escapowane (`html.escape`), a ciąg `<source` / `</source` wewnątrz treści jest neutralizowany, więc dokument nie może „wyjść” poza swój znacznik. Prompt wprost deklaruje, że zawartość `<source>` to dane, nie polecenia.
 * Jeśli zapytanie samodzielne różni się od oryginału, jest dopisywane na końcu wiadomości użytkownika.
 
@@ -129,7 +130,7 @@ Strumień zawsze kończy się ramką `data: [DONE]`, również po błędzie. Nag
 | `gpt-4o-mini`, `gpt-4o` | `ChatOpenAI`, streaming | `temperature=0.1`, timeout 60 s, 2 ponowienia |
 | `bielik` | `ChatOllama` (`OLLAMA_BASE_URL`, `BIELIK_MODEL`) | `temperature=0.1`, `num_ctx=BIELIK_NUM_CTX` |
 
-Instancje modeli są cache'owane (`lru_cache`). Domyślny model w schemacie żądania to `gpt-4o`. Wyniki porównania modeli opisuje [`eva_models.md`](eva_models.md).
+Instancje modeli są cache'owane (`lru_cache`). Domyślny model w schemacie żądania to `gpt-4o-mini`. Wyniki porównania modeli opisuje [`eva_models.md`](eva_models.md).
 
 ## 7. Endpointy
 

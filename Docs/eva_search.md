@@ -14,7 +14,7 @@ Wyniki:
 * **BM25:** Elasticsearch 8.15.2, pole `tekst` = `chunk.text`, jeden indeks na analizator.
 * **Hybryda:** RRF (k = 60) z puli 40 + 40, identycznie jak `rag_service.py`; wyniki obu ścieżek w produkcji liczone są równolegle, więc czas hybrydy = maks. z dwóch.
 * **Rozszerzanie zapytań:** produkcyjny prompt i model (`gpt-4o-mini`, temperatura 0). Obie ścieżki dostają zapytanie rozszerzone.
-* **Wariant bazowy:** `hybrid_stempel_exp` — to, co dziś działa w produkcji.
+* **Wariant bazowy:** `hybrid_stempel_exp` — konfiguracja produkcyjna w czasie przebiegów 1–2 (z rozszerzaniem zapytań). Obecna produkcja działa bez rozszerzania (§5); przebieg 3 używa jej jako wariantu bazowego.
 * Pytania, dla których żaden chunk nie zawiera cytatu-dowodu: 14 (1,6%; chunker przekształca m.in. tabele). Dla nich CtxHit = 0 we wszystkich wariantach.
 
 ```bash

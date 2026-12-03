@@ -96,7 +96,7 @@ Uwaga do kroku 5: domyślne `CHROMA_PORT` w `app/core/config.py` to `8000` (popr
 | `EMBED_MODEL` / `EMBED_DIMENSIONS` | `text-embedding-3-small` / *brak* | model embeddingów |
 | `EXPANSION_MODEL` | `gpt-4o-mini` | model przepisujący zapytania (przeformułowanie pytań z historią; rozszerzanie pierwszego pytania tylko przy `QUERY_EXPANSION`) |
 | `QUERY_EXPANSION` | `False` | rozszerzanie pierwszego pytania przez LLM (wyłączone: obniżało MRR@10, `eva_production.md`) |
-| `ALLOWED_MODELS` | `{gpt-4o-mini, bielik, gpt-4o}` | lista dozwolonych modeli odpowiedzi |
+| `ALLOWED_MODELS` | `{gpt-4o-mini}` | lista dozwolonych modeli odpowiedzi |
 | `OLLAMA_BASE_URL` / `BIELIK_MODEL` / `BIELIK_NUM_CTX` | `http://127.0.0.1:11434` / `SpeakLeash/bielik-11b-v3.0-instruct:Q4_K_M` / `8192` | lokalny model |
 | `RRF_K` | `60` | stała fuzji RRF |
 | `RAG_MIN_DENSE_SIM` | *wyłączone* | minimalne podobieństwo wektorowe |

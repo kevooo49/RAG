@@ -144,6 +144,7 @@ class TestWhatTheModelSees:
         assert "(To samo pytanie sformułowane samodzielnie: Czy w akademiku jest kuchnia?)" in chat_llm.calls[0][-1].content
 
     def test_the_requested_model_is_the_one_that_gets_used(self, monkeypatch, pipeline):
+        monkeypatch.setattr(settings, "ALLOWED_MODELS", {"gpt-4o-mini", "gpt-4o"})
         pipeline(chunks=[chunk("x")])
         asked = []
         monkeypatch.setattr(llm_service, "_get_llm", lambda name: asked.append(name) or SimpleNamespace(

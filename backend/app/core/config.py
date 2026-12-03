@@ -16,7 +16,8 @@ class Settings(BaseSettings):
     CHROMA_PORT: int = 8000
     CHROMA_COLLECTION: str = "agh_wiedza_asym"
 
-    ALLOWED_MODELS: Set[str] = {"gpt-4o-mini", "bielik", "gpt-4o"}
+    # ALLOWED_MODELS: Set[str] = {"gpt-4o-mini", "bielik", "gpt-4o"}
+    ALLOWED_MODELS: Set[str] = {"gpt-4o-mini"}
     OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
     BIELIK_MODEL: str = "SpeakLeash/bielik-11b-v3.0-instruct:Q4_K_M"
     BIELIK_NUM_CTX: int = 8192

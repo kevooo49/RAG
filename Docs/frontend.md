@@ -44,8 +44,8 @@ Skrypty `package.json`: `dev` (Vite), `build` (`tsc && vite build`), `preview`, 
 
 ## 4. Logika UI (`main.ts`)
 
-* **Flagi na stałe:** `DEV_MODE_SOURCES = true` i `DEV_MODE_SWITCHER = true` to stałe w kodzie. W obecnej konfiguracji **każdy użytkownik widzi panel źródeł i selektor modelu** (GPT-4o, GPT-4o-mini, Bielik 11B). Wyłączenie wymaga zmiany stałych i przebudowania.
-* **Model:** wybór zapisywany w `localStorage` (`rag_selected_model`). Pierwsza opcja selektora to `gpt-4o`. Jeśli zapisana wartość nie pasuje do żadnej opcji, selektor zwykle nie ma zaznaczenia, a żądanie używa wartości zapasowej `gpt-4o-mini` — backend nie dostaje więc nieznanego modelu.
+* **Flagi na stałe:** `DEV_MODE_SOURCES = false` i `DEV_MODE_SWITCHER = false` (od 21.11.2026, commit `c066964`). Użytkownik **nie widzi panelu źródeł ani selektora modelu**; interfejs pokazuje wyłącznie rozmowę. Kod obu elementów pozostaje w repozytorium i włącza się go zmianą stałych i przebudowaniem (tryb deweloperski).
+* **Model:** przy wyłączonym selektorze żądanie zawsze wysyła `gpt-4o-mini` (wartość zapasowa w `main.ts`). O dozwolonych modelach decyduje i tak backend (`ALLOWED_MODELS`, [`backend.md`](backend.md), §3). W trybie deweloperskim wybór selektora zapisywany jest w `localStorage` (`rag_selected_model`).
 * **Historia (`sessionStorage`, klucz `chatHistory`):**
   * zapisywane są wyłącznie `id`, `role`, `content`; **źródła nie są zapisywane**, więc po odświeżeniu wiadomości wracają bez paneli źródeł; historia trwa do zamknięcia karty;
   * przy odczycie każdy element jest walidowany (`id` i `content` — teksty, `role` — `user` lub `assistant`); niepoprawne elementy są odrzucane. Jeśli po filtracji nie zostaje żadna wiadomość (uszkodzony JSON, `null`, obiekt zamiast listy itp.), historia jest resetowana do powitania, a klucz usuwany;
@@ -62,12 +62,14 @@ Skrypty `package.json`: `dev` (Vite), `build` (`tsc && vite build`), `preview`, 
 * **linki** — `[etykieta](https://…)` oraz gołe adresy `http(s)://…` → `<a href="…" target="_blank" rel="noopener noreferrer nofollow">`. Adres jest sprawdzany przez `new URL()` i musi mieć protokół `http:` lub `https:`; inne (`javascript:`, `data:`, `vbscript:`, `//host`, adresy niepoprawne) zostają zwykłym tekstem. `URL()` koduje cudzysłowy i spacje (`%22`, `%20`), a `href` i etykieta przechodzą przez `escapeHTML`, więc z atrybutu nie da się „wyjść”. Linki są zastępowane znacznikami-zaślepkami przed pozostałymi regułami, więc `**` czy `[1]` wewnątrz adresu nie są formatowane; końcowa interpunkcja gołego adresu („…/studenci.”) nie wchodzi do linku. Niedomknięty link w trakcie strumieniowania jest wyświetlany jako tekst, aż pojawi się `)`;
 * linie zaczynające się od `-` lub `*` i białego znaku → `<li>`; **każda grupa kolejnych punktów dostaje własny `<ul>`**, a tekst pomiędzy dwiema listami zostaje poza listami;
 * `**tekst**` → `<strong>` (niedomknięte `**` w trakcie strumieniowania pozostaje dosłowne, a pogrubienie nie obejmuje łamania linii);
-* `[n]` (same cyfry) → `<span class="citation" data-id="n">`; styl jest w CSS, ale **interakcji (hover, przewijanie do źródła) w kodzie nie ma**;
+* `[n]` (same cyfry) → `<span class="citation" data-id="n">`; styl jest w CSS, ale **interakcji (hover, przewijanie do źródła) w kodzie nie ma**. Obecny prompt produkcyjny nie generuje cytowań ([`backend.md`](backend.md), §6.3), więc reguła działa tylko przy ponownym włączeniu cytowań;
 * pozostałe znaki nowej linii → `<br/>`; całość owinięta w jeden `<p>`.
 
 Nieobsługiwane (zostają jako zwykły tekst): listy numerowane, nagłówki, kursywa, kod. Wynik zawiera wyłącznie elementy `P`, `UL`, `LI`, `STRONG`, `SPAN`, `BR` i `A` — z atrybutami `class`, `data-id` oraz, tylko na `A`, `href`, `target`, `rel` (sprawdzają to testy, również dla każdego prefiksu strumieniowanej odpowiedzi).
 
 ## 6. Panel źródeł (`sources.ts`)
+
+Panel jest widoczny tylko w trybie deweloperskim (`DEV_MODE_SOURCES = true`, §4); w produkcji zdarzenie `sources` jest odbierane, ale niewyświetlane.
 
 Przycisk „Zobacz źródła i cytowane fragmenty (N)” rozwija listę kart (przycisk `<button>`, więc działa z klawiatury). Karta zawiera: numer i tytuł (`meta.title`, zapasowo „Dokument AGH”), znacznik `RRF: <wynik>` (5 miejsc po przecinku; `N/A`, gdy brak wyniku), sekcję (`meta.section`, zapasowo „Baza główna”), opcjonalny link i tekst fragmentu. Tytuł, sekcja i tekst przechodzą przez `escapeHTML`.
 

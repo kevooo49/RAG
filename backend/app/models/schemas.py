@@ -24,7 +24,7 @@ class ChatRequestPayload(BaseModel):
         examples=["Gdzie znajdę dziekanat WIEiT?"]
     )
     model: str = Field(
-        default="gpt-4o",
+        default="gpt-4o-mini",
         description="Identifier of the selected language model.",
         examples=["gpt-4o-mini", "bielik", "gpt-4o"]
     )

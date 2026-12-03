@@ -63,7 +63,7 @@ class TestHistory:
 class TestModelField:
 
     def test_default_model(self):
-        assert ChatRequestPayload(query="q").model == "gpt-4o"
+        assert ChatRequestPayload(query="q").model == "gpt-4o-mini"
 
     def test_any_string_passes_the_schema_the_allow_list_is_enforced_later(self):
         # model validation lives in generate_streamed_response (settings.ALLOWED_MODELS), see test_pipeline.py

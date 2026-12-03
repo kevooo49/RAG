@@ -29,7 +29,7 @@ Dla każdego pytania wyszukiwanie hybrydowe na próbce (RRF z top 40 wektora i t
 | `gpt-4o` | OpenAI | |
 | `bielik` | Ollama, `SpeakLeash/bielik-11b-v3.0-instruct:Q4_K_M` | lokalnie, jedno zapytanie naraz |
 
-Wszystkie z `temperature=0.1` (jak w produkcji), z tym samym promptem systemowym (`_get_system_prompt`: odpowiadaj tylko na podstawie źródeł, cytuj `[n]`, a gdy brak informacji — użyj zdania odmowy `NO_ANSWER_FALLBACK`). Odpowiedzi są strumieniowane jak w aplikacji, co pozwala zmierzyć **czas do pierwszego tokenu** (TTFT) i czas całej odpowiedzi. Pytania są jednoturowe, bez historii rozmowy.
+Wszystkie z `temperature=0.1` (jak w produkcji), z tym samym promptem systemowym (`_get_system_prompt`: odpowiadaj tylko na podstawie źródeł, cytuj `[n]`, a gdy brak informacji — użyj zdania odmowy `NO_ANSWER_FALLBACK`). Regułę cytowania wyłączono w produkcji po zakończeniu ewaluacji (21.11.2026, [`backend.md`](backend.md), §6.3); powtórzenie tego skryptu na obecnym kodzie dałoby odpowiedzi bez `[n]`, a kryterium `citations` przestałoby mieć sens. Odpowiedzi są strumieniowane jak w aplikacji, co pozwala zmierzyć **czas do pierwszego tokenu** (TTFT) i czas całej odpowiedzi. Pytania są jednoturowe, bez historii rozmowy.
 
 ### Sędzia
 
@@ -147,7 +147,7 @@ Liczba pytań z kontekstem `no`/`yes` różni się nieco między modelami, bo s�
 
 ## 4. Decyzja i jej granice
 
-**Produkcja zostaje przy `gpt-4o-mini` jako modelu domyślnym.** Odpowiada tak samo dobrze jak `gpt-4o`, przy ułamku kosztu. `gpt-4o` pozostaje na liście `ALLOWED_MODELS` jako opcja bez zmierzonej przewagi. Bielik pozostaje opcją lokalną (bez wysyłania danych do zewnętrznego API), ale nie nadaje się na model domyślny: częściej odmawia, gdy odpowiedź jest w kontekście, a na obecnym sprzęcie (4 GB pamięci karty) odpowiada ok. 1,5–2 minuty.
+**Produkcja zostaje przy `gpt-4o-mini`, jedynym modelu dozwolonym w produkcji** (`ALLOWED_MODELS`). Odpowiada tak samo dobrze jak `gpt-4o`, przy ułamku kosztu. `gpt-4o` i Bielik są dostępne tylko lokalnie, po rozszerzeniu `ALLOWED_MODELS` w `.env`. Bielik pozostaje opcją bez wysyłania danych do zewnętrznego API, ale nie nadaje się na model domyślny: częściej odmawia, gdy odpowiedź jest w kontekście, a na obecnym sprzęcie (4 GB pamięci karty) odpowiada ok. 1,5–2 minuty.
 
 Granice:
 * **Sędzia to model językowy** (`gpt-4.1`) z tej samej rodziny co dwa z trzech ocenianych modeli; możliwe jest, że lepiej ocenia styl odpowiedzi GPT. Na 60 odpowiedziach ocenionych ręcznie:
