@@ -1,0 +1,230 @@
+{
+ "n_questions": 860,
+ "n_docs": 299,
+ "baseline": "hybrid_stempel",
+ "systems": {
+  "vector": {
+   "Hit@1": {
+    "mean": 0.6651162790697674,
+    "lo": 0.6291079812206573,
+    "hi": 0.6998841251448435
+   },
+   "Hit@5": {
+    "mean": 0.8744186046511628,
+    "lo": 0.8514576400016435,
+    "hi": 0.8963971692768649
+   },
+   "MRR@10": {
+    "mean": 0.7496991509782206,
+    "lo": 0.720810279587217,
+    "hi": 0.7766793936880176
+   },
+   "nDCG@10": {
+    "mean": 0.7662431433705397,
+    "lo": 0.7407546028328713,
+    "hi": 0.7911441429478361
+   },
+   "CtxHit@5": {
+    "mean": 0.7058139534883721,
+    "lo": 0.6716503222059871,
+    "hi": 0.7383177570093458
+   },
+   "CtxPrec@5": {
+    "mean": 0.48767441860465116,
+    "lo": 0.4582089990697371,
+    "hi": 0.5182822522116739
+   },
+   "retrieval_ms_median": 6.018850006512366,
+   "retrieval_ms_p95": 8.596330002183095,
+   "llm_ms_mean": 0.0,
+   "d_MRR@10": {
+    "diff": -0.06388612033960872,
+    "lo": -0.0830827732003983,
+    "hi": -0.046116993580815495,
+    "p": 0.0005,
+    "p_holm": 0.001
+   },
+   "d_CtxHit@5": {
+    "diff": -0.06046511627906977,
+    "lo": -0.08996539792387544,
+    "hi": -0.030230804510872508,
+    "p": 0.0005,
+    "p_holm": 0.001
+   }
+  },
+  "bm25_stempel": {
+   "Hit@1": {
+    "mean": 0.6848837209302325,
+    "lo": 0.6497050193468819,
+    "hi": 0.720989552444659
+   },
+   "Hit@5": {
+    "mean": 0.8476744186046512,
+    "lo": 0.8195495651657793,
+    "hi": 0.872664092246452
+   },
+   "MRR@10": {
+    "mean": 0.7553497600590624,
+    "lo": 0.725358425773545,
+    "hi": 0.7845333242292565
+   },
+   "nDCG@10": {
+    "mean": 0.7679757675681632,
+    "lo": 0.7407946898276222,
+    "hi": 0.7955381876809732
+   },
+   "CtxHit@5": {
+    "mean": 0.6651162790697674,
+    "lo": 0.6301495796550622,
+    "hi": 0.698028292845366
+   },
+   "CtxPrec@5": {
+    "mean": 0.45883720930232563,
+    "lo": 0.4303024967989757,
+    "hi": 0.48840096940002004
+   },
+   "retrieval_ms_median": 8.698899997398257,
+   "retrieval_ms_p95": 13.33424999174894,
+   "llm_ms_mean": 0.0,
+   "d_MRR@10": {
+    "diff": -0.05823551125876708,
+    "lo": -0.08023414376321354,
+    "hi": -0.03628622032885769,
+    "p": 0.0005,
+    "p_holm": 0.001
+   },
+   "d_CtxHit@5": {
+    "diff": -0.10116279069767442,
+    "lo": -0.12703962703962704,
+    "hi": -0.07529255174291939,
+    "p": 0.0005,
+    "p_holm": 0.001
+   }
+  },
+  "hybrid_stempel": {
+   "Hit@1": {
+    "mean": 0.7395348837209302,
+    "lo": 0.7047808064910043,
+    "hi": 0.7721518987341772
+   },
+   "Hit@5": {
+    "mean": 0.9151162790697674,
+    "lo": 0.895782745501369,
+    "hi": 0.9331790121374908
+   },
+   "MRR@10": {
+    "mean": 0.8135852713178295,
+    "lo": 0.7871418818633634,
+    "hi": 0.837553884978516
+   },
+   "nDCG@10": {
+    "mean": 0.8186927801771674,
+    "lo": 0.7964904999896057,
+    "hi": 0.8407360445393735
+   },
+   "CtxHit@5": {
+    "mean": 0.7662790697674419,
+    "lo": 0.7326368701550388,
+    "hi": 0.7953856956769518
+   },
+   "CtxPrec@5": {
+    "mean": 0.5144186046511628,
+    "lo": 0.48494677380491497,
+    "hi": 0.5427611835273543
+   },
+   "retrieval_ms_median": 8.040150001761504,
+   "retrieval_ms_p95": 10.529674985446034,
+   "llm_ms_mean": 0.0
+  }
+ },
+ "names": {
+  "vector": "Vector (dense)",
+  "bm25_stempel": "BM25 (stempel)",
+  "hybrid_stempel": "Hybrid RRF (stempel)"
+ },
+ "analyzer_demo": {
+  "standard": [
+   "studentki",
+   "składały",
+   "wnioski",
+   "o",
+   "stypendia",
+   "rektora",
+   "w",
+   "dziekanatach",
+   "wydziałów",
+   "terminy",
+   "zaliczeń",
+   "w",
+   "sesji",
+   "letniej"
+  ],
+  "stempel": [
+   "student",
+   "składać",
+   "wnioskeć",
+   "stypendium",
+   "rektor",
+   "dziekanat",
+   "wydział",
+   "terować",
+   "zaliczyć",
+   "sesja",
+   "letni"
+  ],
+  "morfologik": [
+   "studentka",
+   "składać",
+   "wniosek",
+   "o",
+   "ocean",
+   "ojciec",
+   "stypendium",
+   "rektor",
+   "w",
+   "wiek",
+   "dziekanat",
+   "wydział",
+   "termin",
+   "zaliczenie",
+   "w",
+   "wiek",
+   "sesja",
+   "letni"
+  ],
+  "morfologik_stop": [
+   "studentka",
+   "składać",
+   "wniosek",
+   "stypendium",
+   "rektor",
+   "dziekanat",
+   "wydział",
+   "termin",
+   "zaliczenie",
+   "sesja",
+   "letni"
+  ]
+ },
+ "skipped": {},
+ "embedding_stats": {
+  "new_texts": 0,
+  "encode_s": 1.170000177808106e-05
+ },
+ "params": {
+  "questions": "C:\\Users\\micro\\Desktop\\Bachelors\\RAG\\backend\\scripts\\eval_questions.json",
+  "analyzers": "standard,stempel,morfologik,morfologik_stop",
+  "hybrid_analyzers": "stempel,morfologik",
+  "only": "hybrid_stempel,bm25_stempel,vector",
+  "baseline": "hybrid_stempel",
+  "rerank": "",
+  "embed_model": "text-embedding-3-small",
+  "es_url": "http://localhost:9200",
+  "es_url_morfologik": "",
+  "rebuild_es": "False",
+  "exclude_generic": "False",
+  "types": "",
+  "limit": "0",
+  "n_boot": "2000"
+ }
+}

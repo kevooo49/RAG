@@ -1,0 +1,103 @@
+==============================================================================================================
+SEARCH EVALUATION (evaluate_search.py)
+==============================================================================================================
+Questions: 860 | target documents: 299 | baseline: hybrid_stempel | CI: cluster bootstrap by document, 95% | p: paired bootstrap, Holm-corrected over systems (* < 0.05)
+File level: first relevant file (copies count) in top 10. Context level: CtxHit@5 = a chunk containing the evidence is among the 5 chunks given to the LLM.
+Sample: 2000 docs, 27674 chunks | embeddings: openai:text-embedding-3-small:native | expansion: gpt-4o-mini (production prompt) | ES: http://localhost:9200
+Latency: dense = numpy exact search (not Chroma HNSW); hybrid = max of the two legs (they run in parallel in production); LLM ms = expansion, first uncached call.
+
+System                              Hit@1  Hit@5       MRR@10 [95% CI]     CtxHit@5 [95% CI]   ms med  LLM ms
+--------------------------------------------------------------------------------------------------------------
+Hybrid RRF (stempel)                0.740  0.915     0.814 [0.79-0.84]     0.766 [0.73-0.80]        8       0
+BM25 (stempel)                      0.685  0.848     0.755 [0.73-0.78]     0.665 [0.63-0.70]        9       0
+Vector (dense)                      0.665  0.874     0.750 [0.72-0.78]     0.706 [0.67-0.74]        6       0
+
+Differences vs hybrid_stempel:
+System                                                           dMRR@10                             dCtxHit@5
+--------------------------------------------------------------------------------------------------------------
+Hybrid RRF (stempel)                                          (baseline)                            (baseline)
+BM25 (stempel)                             -0.058 [-0.08,-0.04] p=0.001*         -0.101 [-0.13,-0.08] p=0.001*
+Vector (dense)                             -0.064 [-0.08,-0.05] p=0.001*         -0.060 [-0.09,-0.03] p=0.001*
+
+MRR@10 by question type:
+System                                colloquial (291)       lexical (290)      semantic (279)
+Hybrid RRF (stempel)                             0.793               0.868               0.778
+BM25 (stempel)                                   0.702               0.852               0.711
+Vector (dense)                                   0.734               0.817               0.696
+
+MRR@10 by document type:
+System                                  dokument (209)        strona (386)       sylabus (265)
+Hybrid RRF (stempel)                             0.823               0.868               0.726
+BM25 (stempel)                                   0.768               0.823               0.647
+Vector (dense)                                   0.774               0.792               0.670
+
+MRR@10 by position in document (thirds):
+System                                       end (201)        middle (257)         start (402)
+Hybrid RRF (stempel)                             0.784               0.766               0.859
+BM25 (stempel)                                   0.680               0.738               0.804
+Vector (dense)                                   0.722               0.711               0.788
+
+MRR@10 by generic (evidence in > 5 docs):
+System                                    generic (95)      specific (765)
+Hybrid RRF (stempel)                             0.831               0.811
+BM25 (stempel)                                   0.732               0.758
+Vector (dense)                                   0.789               0.745
+
+Analyzer demo - tokens produced for:
+   "Studentki składały wnioski o stypendia rektora w dziekanatach wydziałów; terminy zaliczeń w sesji letniej."
+   standard         studentki składały wnioski o stypendia rektora w dziekanatach wydziałów terminy zaliczeń w sesji letniej
+   stempel          student składać wnioskeć stypendium rektor dziekanat wydział terować zaliczyć sesja letni
+   morfologik       studentka składać wniosek o ocean ojciec stypendium rektor w wiek dziekanat wydział termin zaliczenie w wiek sesja letni
+   morfologik_stop  studentka składać wniosek stypendium rektor dziekanat wydział termin zaliczenie sesja letni
+
+Questions where the best system (Hybrid RRF (stempel)) misses the top 5 (73), first 25:
+ - [semantic] Jakie obowiązki musi spełnić organizator wydarzenia, jeśli uzyska Honorowy Patronat Rektora AGH?
+     expected: Terms_and_Conditions_f1dae9cd.md (+0 copies) | got: wiki__Profesor_Honorowy_AGH_09ea4cb5.md, Poswin_0874e79e.md, wydzial__rada-spoleczna_9c604fbc.md
+ - [colloquial] Czy muszę mieć maila AGH, żeby zaliczać i zdawać egzaminy online?
+     expected: dydaktycy__zdalne-ksztalcenie__warunki_14fad42c.md (+0 copies) | got: oferta-studiow-podyplomowych__chmury-obliczeniowe-i-sieci-komputerowe_7357fff6.md, matematyka_AGH_Krak_35b9831a.md, systemy-i-serwisy-w-agh_6a31d804.md
+ - [colloquial] Czego się nauczę na tych zajęciach o dronach?
+     expected: ubpo__blok-innowacyjny__rejestracja-innowacyjne_7eabb642.md (+0 copies) | got: Nowoczesne rozwiązania w inspekcji bezpieczeństwa.md, Fotogrametria.md, Marketing Internetowy.md
+ - [colloquial] Czy mogę kupić sprzęt za więcej niż 10 tys. zł z kasy projektu z "Rozkręć koło z AMP"?
+     expected: Regulamin__Rozkrec_kolo_z_AMP_edycja_2025.md (+0 copies) | got: FAGH_sprawozdanie_roczne_2011_5238511d.md, GR2021_wyniki_podstawowe.md, GR2023_wyniki_podstawowe.md
+ - [semantic] Jakie podejście wykorzystuje się przy rozwijaniu i testowaniu rozwiązań w projekcie, w szczególności dotyczących oceny jakości danych i ich reprodukowalności?
+     expected: pl__projects__international-projects__eosc-data-commons_1124ea93.md (+0 copies) | got: Rozwiązywanie problemów badawczych z wykorzystaniem nowoczesnych_inteligentnych metod obliczeniowych.md, Data Science.md, Metody badań.md
+ - [lexical] Kto jest promotorem doktoratu Wojciecha Gomułki na AGH?
+     expected: pracownicy__lista-pracownikow-i-doktorantow_e4de0d4a.md (+0 copies) | got: Poswin_0874e79e.md, uchwaly_RD_z_dnia_25_listopada_nr__33-36_2024_r_87c552f0.md, Uchwaly_RD_29_stycznia_2024__1-8_034c3fc6.md
+ - [colloquial] Kiedy i gdzie jest obrona doktoratu Julii Inczak na AGH?
+     expected: d5875215b486911968cdd55216e31f4a_6a3e20021f317_f78f1be1.md (+0 copies) | got: kandydaci__zakres-tematyczny-egzaminow__wydzial-zarzadzania_b438d550.md, kandydaci_49e8893a.md, Metodyka Six Sigma.md
+ - [semantic] Gdzie można znaleźć szczegółowe informacje o zasadach przyjęcia na studia drugiego stopnia prowadzone przez Wydział Inżynierii Mechanicznej i Robotyki?
+     expected: pl__studia__rekrutacja_7bf91161.md (+0 copies) | got: Język angielski B2+ - obowiązkowy kurs języka specjalistycznego na studiach II stopnia dla studentów Wydziału Inżynierii Mechanicznej i Robotyki.md, Podstawy mechatroniki.md, Język angielski B-2 STUDIA NIESTACJONARNE - kurs obowiązkowy dla studiów inżynierskich - semestr 2_4.md
+ - [lexical] Które miejsce w Rankingu Studiów Technicznych 'Perspektywy' zajął kierunek Informatyka (mgr inż.) AGH w roku 2019?
+     expected: pl__studenci__jakosc-ksztalcenia1_123ddf98.md (+0 copies) | got: g2-technik__technik-programista-19__page__4_5ca3614a.md, g2-technik__technik-mechatronik-19_2c21d2ed.md, g2-technik__technik-logistyk-19_25951b42.md
+ - [colloquial] Kto ogarnia dyplomy na informatyce na AGH?
+     expected: pl__studenci__jakosc-ksztalcenia1_123ddf98.md (+0 copies) | got: cyberbezpieczenstwo-liderem-pierwszego-cyklu-rekrutacji-na-agh_15548407.md, strefa-studenta-prod__legitymacje__dyplomy_026fa19e.md, oferta-studiow-podyplomowych__chmury-obliczeniowe-i-sieci-komputerowe_7357fff6.md
+ - [semantic] Jak należy obliczać średnią ocen dla studentów na AGH zgodnie z obowiązującymi zasadami?
+     expected: ocena_srednia_b93c7fd7.md (+0 copies) | got: Matematyka II.md, Chemia ogólna.md, Regulamin_studiow_2023.md
+ - [colloquial] Jak się liczy srednia ocen na AGH, w sensie jaki wzór i co się bierze pod uwagę?
+     expected: ocena_srednia_b93c7fd7.md (+0 copies) | got: Biologia i ekologia.md, Biologia i ekologia.md, Biologia i ekologia.md
+ - [colloquial] Kto ogarnia kase na WIMiP i jak się z nimi skontaktować?
+     expected: page__biuro-dziekana_8c7aee8c.md (+0 copies) | got: kandydaci_c13f8556.md, GR2021_wyniki_podstawowe.md, Podstawy biotechnologii.md
+ - [semantic] Jaką informację należy podać na świadectwie podyplomówek dla nauczycieli, jeśli studia obejmowały praktyki zawodowe?
+     expected: Zalacznik_10_6bb54829.md (+0 copies) | got: Praktyka zawodowa.md, Poswin_0874e79e.md, Praktyka zawodowa.md
+ - [semantic] Jakie ogólne wymagania dotyczące wykształcenia i umiejętności musi spełnić kandydat, aby móc rozpocząć te studia podyplomowe?
+     expected: oferta-studiow-podyplomowych__chmury-obliczeniowe-i-sieci-komputerowe_7357fff6.md (+0 copies) | got: pl__studia_96494bc4.md, kandydaci_e2296e57.md, Poswin_0874e79e.md
+ - [lexical] Jaki wydział prowadzi kierunek Zarządzanie i Inżynieria Produkcji na AGH?
+     expected: g2-technik__technik-mechatronik-17_9c739d35.md (+2 copies) | got: Kwalitologiczne podstawy inżynierii produkcji.md, Podstawy inżynierii systemów.md, Modelowanie produkcji przemysłowej.md
+ - [lexical] Który wydział AGH prowadzi kierunek Geofizyka?
+     expected: g2-technik__technik-wiertnik-17_ce47577c.md (+3 copies) | got: Modelowanie w geofizyce.md, Geofizyka.md, Analiza danych geologiczno inżynierskich.md
+ - [colloquial] Na jakim wydziale jest prowadzony kierunek Geoinżynieria i Górnictwo Otworowe na AGH?
+     expected: g2-technik__technik-wiertnik-17_ce47577c.md (+2 copies) | got: BHP i ergonomia I w górnictwie otworowym.md, BHP i ergonomia I w górnictwie otworowym.md, BHP i ergonomia I w górnictwie otworowym.md
+ - [lexical] Jakie tytuły uzyskuje się po ukończeniu studiów na kierunku Digital Production for Sustainable Manufacturing na Wydziale Zarządzania AGH?
+     expected: kierunki-studiow__digital-production-for-sustainable-manufacturing_62b784d0.md (+0 copies) | got: index_3fcc8ce7.md, kandydaci__studia-1-stopnia_bd38d79d.md, studies__jakosc-ksztalcenia_f3ceb00b.md
+ - [semantic] Jak absolwent kierunku Zarządzanie i Inżynieria Produkcji może skorzystać ze swojego wyniku egzaminu dyplomowego podczas rekrutacji na studia?
+     expected: kierunki-studiow__digital-production-for-sustainable-manufacturing_62b784d0.md (+0 copies) | got: studies__jakosc-ksztalcenia_f3ceb00b.md, kandydaci__studia-1-stopnia_bd38d79d.md, kierunki-studiow__inzynieria-procesow-odlewniczych_36a905d1.md
+ - [semantic] Jakie praktyczne umiejętności i kompetencje można zdobyć kończąc program magisterski związany z energetyką odnawialną i transformacją energetyczną?
+     expected: kierunki-studiow__sustainable-energy-systems_4ca068c2.md (+0 copies) | got: Odnawialne źródła energii II.md, Podstawy polityki energetycznej i ekologicznej.md, Dekarbonizacja w energetyce i przemyśle.md
+ - [semantic] Jakie umiejętności językowe rozwija kurs francuskiego A-2 dotyczące wyrażania opinii i uczuć?
+     expected: sylabus-francuski-a2-1_3_7258f188.md (+1 copies) | got: Język francuski B-2 – kurs obowiązkowy 135 godzin - semestr 2_3.md, Język francuski B-2 – kurs obowiązkowy 135 godzin - semestr 1_3.md, Język francuski B-2 – kurs obowiązkowy 135 godzin - semestr 1_3.md
+ - [colloquial] Co trzeba zrobić na ustnym z angielskiego B2 na AGH i na co patrzą przy ocenie?
+     expected: zarzadzenie-rektora-agh-35-2017_zalacznik_nr_1_30477acc.md (+0 copies) | got: Specjalistyczny język angielski B2+.md, Język angielski B2+ - obowiązkowy kurs języka specjalistycznego na studiach II stopnia dla studentów Wydziału Geodezji G....md, Język angielski B2+ - obowiązkowy kurs języka specjalistycznego na studiach II stopnia dla studentów Wydziału Wiertnictw....md
+ - [semantic] Jak można się skontaktować z osobą pełniącą funkcję zastępcy przewodniczącego związku zawodowego na AGH?
+     expected: osoba__anna-mlynarczykowska-5949.html_de398d1a.md (+0 copies) | got: Komunikat_wyskosc_stypendiow_rok_akademicki_2024_2025.md, ordynacja-wyborcza-samorzadu-studentow-agh-2026_b98a2c8f.md, o-nas__sklad-urss_f125209b.md
+ - [semantic] Jaka jest lokalizacja miejsca pracy osoby zatrudnionej jako adiunkt w Katedrze Zarządzania Przedsiębiorstwem na Wydziale Zarządzania AGH?
+     expected: osoba__dariusz-sala-4472.html_159f7adc.md (+0 copies) | got: index_3fcc8ce7.md, wydzial__jednostki__bd-biuro-dziekana_955e8bbf.md, kontakt_59765ca8.md
