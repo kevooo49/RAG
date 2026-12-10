@@ -20,6 +20,7 @@ from bs4 import BeautifulSoup
 import re
 from datetime import timedelta
 from urllib.parse import urljoin
+from urllib.robotparser import RobotFileParser
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from markdownify import markdownify as md
@@ -29,6 +30,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config"))
 from sites import load_or_exit # type: ignore
 _cfg = load_or_exit()
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scrape_html import USER_AGENT
+
 # ==========================================
 # SCRIPT SETTINGS
 # ==========================================
@@ -37,9 +41,10 @@ MAX_SYLLABUSES = 5
 
 BASE_FOLDER = str(_cfg.data_root)
 DOMAIN = "https://sylabusy.agh.edu.pl"
-DOC_URL = DOMAIN + "/pl/document/{id}.html"     # public syllabus page (the crawler downloads its modal version)
+DOC_URL = DOMAIN + "/pl/document/{id}.html"
 START_URL = "https://sylabusy.agh.edu.pl/pl/1/2/22/0/0"
-HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0"}
+HEADERS = {"User-Agent": USER_AGENT, "Accept-Language": "pl,en;q=0.5"}
+DELAY = 0.2
 
 # ==========================================
 # SESSION AND RETRY CONFIGURATION
@@ -69,6 +74,7 @@ stat_skipped = 0
 stat_errors = 0
 stat_size_bytes = 0
 stat_urls_added = 0
+stat_robots = 0
 
 ap = argparse.ArgumentParser(description="AGH syllabus crawler")
 ap.add_argument("--add-urls", action="store_true",
@@ -101,11 +107,11 @@ def add_url(file_path, url):
     """Prepends the url frontmatter to a saved syllabus (or updates the one added before). True if changed."""
     text = Path(file_path).read_text(encoding="utf-8")
     m = re.match(r'---\nurl: "([^"]*)"\n---\n\n', text)
-    if m:                                   # added earlier: update it if DOC_URL changed, otherwise leave it
+    if m:
         if m.group(1) == url:
             return False
         text = text[m.end():]
-    elif text.startswith("---"):            # some other frontmatter: don't touch
+    elif text.startswith("---"):
         return False
     tmp = file_path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -114,14 +120,35 @@ def add_url(file_path, url):
     return True
 
 
+def load_robots():
+    """Reads robots.txt of the syllabus service once. Missing or unreadable file = no restrictions."""
+    rp = RobotFileParser()
+    try:
+        r = session.get(urljoin(DOMAIN, "/robots.txt"), timeout=10)
+        if r.status_code == 200:
+            rp.parse(r.text.splitlines())
+        else:
+            rp.allow_all = True
+    except requests.exceptions.RequestException as e:
+        print(f"Failed to fetch robots.txt ({e}) - no restrictions")
+        rp.allow_all = True
+    return rp
+
+
 def fetch_soup(url):
-    """Fetches a page and returns a BeautifulSoup object, handling exceptions."""
+    """Fetches a page and returns a BeautifulSoup object, handling exceptions.
+    Returns None for addresses disallowed by robots.txt (counted in stat_robots)."""
+    global stat_robots
+    if not ROBOTS.can_fetch(USER_AGENT, url):
+        print(f"Disallowed by robots.txt: {url}")
+        stat_robots += 1
+        return None
     try:
         res = session.get(url, timeout=10)
         res.raise_for_status()
         return BeautifulSoup(res.text, 'html.parser')
     except requests.exceptions.RequestException as e:
-        print(f"⚠️ Connection error with {url}: {e}")
+        print(f"Connection error with {url}: {e}")
         return None
 
 # ==========================================
@@ -129,6 +156,10 @@ def fetch_soup(url):
 # ==========================================
 print("Starting Syllabus Crawler\n")
 start_time = time.time()
+
+ROBOTS = load_robots()
+crawl_delay = ROBOTS.crawl_delay(USER_AGENT) if ROBOTS.last_checked else None
+PAUSE = max(DELAY, float(crawl_delay or 0))
 
 soup_main = fetch_soup(START_URL)
 if not soup_main:
@@ -232,10 +263,10 @@ for year, year_url in academic_years.items():
                         if TEST_LIMIT and stat_downloaded >= MAX_SYLLABUSES:
                             print("\nTest limit reached. Stopping...")
                             is_finished = True
-                    else:
+                    elif ROBOTS.can_fetch(USER_AGENT, api_url):
                         stat_errors += 1
                     
-                    time.sleep(0.2)
+                    time.sleep(PAUSE)
 
 # ==========================================
 # FINAL REPORT
@@ -258,6 +289,7 @@ Total processed files: {total_processed}
   - Skipped (already existed): {stat_skipped}
   - url frontmatter added:      {stat_urls_added}
   - Network/download errors: {stat_errors}
+  - Disallowed by robots.txt: {stat_robots}
 
 Downloaded data size (text only): {size_mb:.2f} MB
 Average full cycle time per 1 file: {avg_time:.2f} s
