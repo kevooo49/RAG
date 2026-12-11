@@ -165,6 +165,15 @@ _EXPANSION_PROMPT = (
 _REFORMULATION_PROMPT = (
     "Twoim zadaniem jest przygotowanie zapytania do systemu wyszukiwania dokumentów na uczelni AGH (Elasticsearch + Vector DB).\n"
     "Dostajesz HISTORIĘ rozmowy i OSTATNIE PYTANIE użytkownika.\n"
+    "Sformułuj jedno SAMODZIELNE pytanie (zrozumiałe bez historii), zachowując sens i słownictwo ostatniego pytania.\n"
+    + _AGH_SHORTCUTS +
+    "Zwróć DOKŁADNIE jedna linie, bez komentarzy:\n"
+    "PYTANIE: <samodzielne pytanie>\n"
+)
+
+_REFORMULATION_PROMPT_WITH_QUERY_EXPANSION = (
+    "Twoim zadaniem jest przygotowanie zapytania do systemu wyszukiwania dokumentów na uczelni AGH (Elasticsearch + Vector DB).\n"
+    "Dostajesz HISTORIĘ rozmowy i OSTATNIE PYTANIE użytkownika.\n"
     "1. Sformułuj jedno SAMODZIELNE pytanie (zrozumiałe bez historii), zachowując sens i słownictwo ostatniego pytania.\n"
     "2. Dopisz 3-5 oficjalnych słów kluczowych lub synonimów.\n\n"
     + _AGH_SHORTCUTS +
@@ -219,7 +228,8 @@ def _build_expansion_messages(query: str) -> list:
 
 def _build_reformulation_messages(query: str, history: Sequence[Tuple[str, str]]) -> list:
     hist = "\n".join(f"{role.upper()}: {content}" for role, content in history)
-    return [SystemMessage(content=_REFORMULATION_PROMPT),
+    prompt = _REFORMULATION_PROMPT_WITH_QUERY_EXPANSION if settings.QUERY_EXPANSION else _REFORMULATION_PROMPT
+    return [SystemMessage(content=prompt),
             HumanMessage(content=f"HISTORIA:\n{hist}\n\nOSTATNIE PYTANIE: {query}")]
 
 
@@ -255,7 +265,8 @@ async def prepare_search_queries(query: str, history: Sequence[Tuple[str, str]] 
         
     try:
         response = await _get_expansion_llm().ainvoke(_build_reformulation_messages(query, history))
-        result = _parse_reformulation(query, _extract_text(response))
+        standalone, expanded = _parse_reformulation(query, _extract_text(response))
+        result = (standalone, expanded if settings.QUERY_EXPANSION else standalone)
     except Exception as e:
         log.warning("rag: Query Reformulation failed (falling back to original query): %s", e)
         return query, (await _expand_query(query) if settings.QUERY_EXPANSION else query)
