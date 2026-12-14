@@ -2,8 +2,8 @@ import type { ChatRequestPayload, SourceDocument } from '../types';
 
 const API_URL = '/api/chat';
 
-const HISTORY_LIMIT = 6;
-const MAX_MESSAGE_CHARS = 3000;
+const HISTORY_LIMIT = 4;
+const MAX_MESSAGE_CHARS = 1500;
 
 export async function sendChatMessage(
   payload: ChatRequestPayload,

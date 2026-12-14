@@ -51,12 +51,12 @@ describe('request', () => {
     const conversation = (n: number): Message[] =>
       Array.from({ length: n }, (_, i) => ({ id: String(i), role: i % 2 === 0 ? 'user' : 'assistant', content: `Message ${i + 1}` }));
 
-    it('sends only the most recent 6 messages, oldest first', async () => {
+    it('sends only the most recent 4 messages, oldest first', async () => {
       await run([DONE], payload({ history: conversation(15) }));
       const history = sentBody().history;
-      expect(history).toHaveLength(6);
-      expect(history[0].content).toBe('Message 10');
-      expect(history[5].content).toBe('Message 15');
+      expect(history).toHaveLength(4);
+      expect(history[0].content).toBe('Message 12');
+      expect(history[3].content).toBe('Message 15');
     });
 
     it('sends short histories unchanged', async () => {
